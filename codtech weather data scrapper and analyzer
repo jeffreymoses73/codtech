@@ -1,0 +1,112 @@
+import requests
+import pandas as pd
+import matplotlib.pyplot as plt
+from datetime import datetime
+import os
+
+# =====================================
+# WEATHER DATA SCRAPER & ANALYZER
+# Part 1
+# =====================================
+
+API_KEY = "YOUR_API_KEY"
+BASE_URL = "https://api.openweathermap.org/data/2.5/weather"
+
+CSV_FILE = "weather_data.csv"
+
+# -------------------------------------
+# Fetch Weather Data
+# -------------------------------------
+
+def get_weather(city):
+
+    params = {
+        "q": city,
+        "appid": API_KEY,
+        "units": "metric"
+    }
+
+    try:
+        response = requests.get(BASE_URL, params=params)
+        data = response.json()
+
+        if response.status_code != 200:
+            print("\nError:", data.get("message"))
+            return None
+
+        weather = {
+            "Date": datetime.now().strftime("%Y-%m-%d"),
+            "Time": datetime.now().strftime("%H:%M:%S"),
+            "City": city,
+            "Temperature": data["main"]["temp"],
+            "Feels Like": data["main"]["feels_like"],
+            "Humidity": data["main"]["humidity"],
+            "Pressure": data["main"]["pressure"],
+            "Wind Speed": data["wind"]["speed"],
+            "Weather": data["weather"][0]["main"],
+            "Description": data["weather"][0]["description"]
+        }
+
+        return weather
+
+    except Exception as e:
+        print("Error:", e)
+        return None
+
+# -------------------------------------
+# Save Data
+# -------------------------------------
+
+def save_weather(weather):
+
+    df = pd.DataFrame([weather])
+
+    if os.path.exists(CSV_FILE):
+        df.to_csv(CSV_FILE, mode="a", header=False, index=False)
+    else:
+        df.to_csv(CSV_FILE, index=False)
+
+    print("\nWeather saved successfully!")
+
+# -------------------------------------
+# Display Weather
+# -------------------------------------
+
+def display(weather):
+
+    print("\n===============================")
+    print("CURRENT WEATHER REPORT")
+    print("===============================")
+
+    for key, value in weather.items():
+        print(f"{key:15}: {value}")
+
+# -------------------------------------
+# Main Menu
+# -------------------------------------
+
+while True:
+
+    print("\n========== WEATHER ANALYZER ==========")
+    print("1. Get Current Weather")
+    print("2. Exit")
+
+    choice = input("Enter choice: ")
+
+    if choice == "1":
+
+        city = input("Enter City Name: ")
+
+        weather = get_weather(city)
+
+        if weather:
+            display(weather)
+            save_weather(weather)
+
+    elif choice == "2":
+
+        print("Thank You")
+        break
+
+    else:
+        print("Invalid Choice")
